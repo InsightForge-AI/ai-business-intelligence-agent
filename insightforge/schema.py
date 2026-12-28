@@ -42,6 +42,7 @@ class Schema:
     dimensions: list[str] = field(default_factory=list)
     text: str | None = None
     rating: str | None = None
+    row_id: str | None = None  # a column that is different on every row, such as order_id
 
     @property
     def is_reviews(self) -> bool:
@@ -72,7 +73,8 @@ def infer(df: pd.DataFrame) -> Schema:
         if pd.api.types.is_datetime64_any_dtype(column):
             schema.date = schema.date or name
         elif _ID.search(name):
-            continue
+            if distinct == rows:
+                schema.row_id = schema.row_id or name
         elif pd.api.types.is_bool_dtype(column):
             schema.dimensions.append(name)
         elif pd.api.types.is_numeric_dtype(column):

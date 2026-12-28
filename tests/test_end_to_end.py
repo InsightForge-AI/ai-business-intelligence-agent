@@ -134,6 +134,16 @@ def test_files_survive_a_restart(tmp_path):
     assert [s.name for s in Store(tmp_path).all()] == ["sales.csv"]
 
 
+def test_one_missing_file_does_not_break_the_rest(tmp_path):
+    from insightforge.store import Store
+
+    store = Store(tmp_path)
+    lost = store.add("lost.csv", SALES.encode())
+    store.add("kept.csv", SALES.encode())
+    (tmp_path / "files" / f"{lost.id}.csv").unlink()
+    assert [s.name for s in Store(tmp_path).all()] == ["kept.csv"]
+
+
 def test_question_without_files(client):
     assert "Upload a file" in ask(client, "What was revenue?")["answer"]
 

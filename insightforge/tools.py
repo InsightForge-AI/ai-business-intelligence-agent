@@ -29,7 +29,7 @@ class _Args(BaseModel):
 
 
 class QueryArgs(_Args):
-    measure: str | None = Field(None, description="Numeric column to calculate. Leave out to count rows.")
+    measure: str | None = Field(None, description="Numeric column, or 'profit margin'.")
     agg: Literal["sum", "mean", "min", "max", "count", "median"] | None = Field(
         None, description="Default suits the measure."
     )
@@ -37,7 +37,7 @@ class QueryArgs(_Args):
     filters: Filters | None = Field(None, description='Exact values, e.g. {"region": "West"}')
     period: str | None = Field(None, description="2025-03, 2025-Q1, 2025 or 2025-03-01..2025-03-15")
     order: Literal["highest", "lowest"] | None = Field(None, description="Which groups come first.")
-    percent_of: str | None = Field(None, description="Second numeric column. Gives measure as a % of it, e.g. margin.")
+    percent_of: str | None = Field(None, description="Only for ratios: the column to divide by. Leave out otherwise.")
 
 
 class CompareArgs(_Args):
@@ -219,9 +219,14 @@ def _period(text: str) -> periods.Period:
 
 
 def query_data(ws: Workspace, args: QueryArgs) -> dict:
+    if args.measure and norm(args.measure) in ("margin", "profit margin", "margin rate"):
+        known = {m for s in ws.tables for m in s.schema.measures}
+        if not ws.column(args.measure, list(known)):
+            # Margin is not a column here, but it can be worked out.
+            args = args.model_copy(update={"measure": "profit", "percent_of": "revenue"})
     needed = [*(args.filters or {}), *([args.group_by] if args.group_by else [])]
     counting = args.agg == "count" or (args.measure is None and args.agg is None)
-    source, measure = ws.pick_table(None if counting else args.measure, needed, bool(args.period))
+    source, measure = ws.pick_table(args.measure, needed, bool(args.period))
     measure = None if counting else measure
     agg = "count" if counting else args.agg or default_agg(measure)
     ratio = None

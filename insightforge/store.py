@@ -1,6 +1,7 @@
 """Uploaded files on disk, with their details and past answers in SQLite."""
 
 import json
+import logging
 import sqlite3
 import threading
 import uuid
@@ -13,6 +14,8 @@ import pandas as pd
 
 from . import ingest, schema
 from .schema import Schema
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -97,8 +100,11 @@ class Store:
                 rows = db.execute("SELECT id, name, size, created FROM files ORDER BY created, rowid").fetchall()
             for file_id, name, size, created in rows:
                 if file_id not in self._cache:
-                    self._cache[file_id] = self._load(file_id, name, size, created)
-            return [self._cache[row[0]] for row in rows]
+                    try:
+                        self._cache[file_id] = self._load(file_id, name, size, created)
+                    except (ingest.IngestError, OSError):
+                        log.warning("Skipping %s: its stored copy is missing or unreadable", name)
+            return [self._cache[row[0]] for row in rows if row[0] in self._cache]
 
     def delete(self, file_id: str) -> bool:
         with self._lock, self._connect() as db:

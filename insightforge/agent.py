@@ -21,7 +21,7 @@ How to work:
 - Call a tool before answering. Never calculate or estimate numbers yourself.
 - For "why" questions: first call compare_periods. Then, if there are reviews, call review_themes for the product \
 and period it points to, to find the likely cause.
-- To count orders, reviews or rows, use query_data with agg "count". For a margin, use measure and percent_of.
+- To count orders, reviews or rows, use query_data with agg "count". For an average per order, use agg "mean" with no group_by.
 - Use the measure the user asked about. Only filter by things the user named, or that a tool result pointed to.
 - If a tool returns an error, correct the call using its message, or tell the user the data does not cover it.
 - For facts about policies, targets, notices or plans, use search_text.
@@ -151,6 +151,8 @@ def _profile(source) -> dict:
     out = {k: summary[k] for k in ("name", "kind", "rows", "from", "to", "measures") if summary.get(k)}
     if source.pages:
         out["starts_with"] = source.pages[0][:120]
+    if source.schema and source.schema.row_id:
+        out["each_row_is"] = f"one {source.schema.row_id}"
     if source.table is not None:
         if source.kind == "table" and source.schema.primary:
             out["main_measure"] = f"{source.schema.primary} (use this when the user says sales or performance)"

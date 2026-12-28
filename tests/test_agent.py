@@ -94,6 +94,17 @@ def test_filter_nobody_asked_for_is_challenged(workspace):
     assert "Warning" not in llm.seen[2][-1]["content"]
 
 
+def test_counting_uses_the_file_that_was_asked_about(workspace):
+    march = {"filters": {"product": "Aurora Kettle"}, "period": "2025-03", "agg": "count"}
+    assert workspace.call("query_data", {"measure": "rating", **march})["data"]["file"] == "reviews.csv"
+    assert workspace.call("query_data", {"measure": "revenue", **march})["data"]["file"] == "sales.csv"
+
+
+def test_margin_can_be_asked_for_by_name(workspace):
+    data = workspace.call("query_data", {"measure": "profit margin", "period": "2025-Q2"})["data"]
+    assert (data["value"], data["unit"]) == (48.22, "%")
+
+
 def test_period_inside_filters_is_understood(workspace):
     result = workspace.call("query_data", {"measure": "revenue", "filters": {"month": "2025-03"}})
     assert result["data"]["filters"] == {"period": "2025-03"}
