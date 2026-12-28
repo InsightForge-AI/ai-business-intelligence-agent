@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InsightForge</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23257de0'/><path d='M8 22l6-8 5 4 6-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M8 22l6-8 5 4 6-9"/></svg>
+  <h1>InsightForge</h1>
+  <span id="engine" class="pill" role="status"></span>
+</header>
+<div class="layout">
+  <aside>
+    <h2>Your files</h2>
+    <ul id="files"></ul>
+    <label id="drop" class="drop">
+      <input id="picker" type="file" multiple accept=".csv,.xlsx,.pdf,.docx,.txt,.md,.png,.jpg,.jpeg">
+      <strong>Add files</strong>
+      <span>Sales tables, reviews, documents or images</span>
+    </label>
+    <button id="samples" class="quiet">Load sample data</button>
+    <p id="upload-status" role="status"></p>
+  </aside>
+  <main>
+    <section id="empty" hidden>
+      <h2>Ask your business data why</h2>
+      <p>Add a sales file and some customer reviews. InsightForge finds what changed, which product or region drove it, and what customers said about it.</p>
+      <button id="samples-main" class="primary">Try it with sample data</button>
+    </section>
+    <section id="overview" hidden>
+      <div id="tiles" class="tiles"></div>
+      <div id="trend" class="card"></div>
+    </section>
+    <section id="ask" hidden>
+      <form id="form">
+        <label class="sr" for="question">Your question</label>
+        <input id="question" autocomplete="off" maxlength="500" minlength="2" required placeholder="Ask a question about your data">
+        <button class="primary">Ask</button>
+      </form>
+      <div id="suggestions" class="suggestions"></div>
+      <div id="answers" aria-live="polite"></div>
+    </section>
+  </main>
+</div>
+<div id="tooltip" class="tooltip" hidden></div>
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

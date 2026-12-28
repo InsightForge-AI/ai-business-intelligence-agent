@@ -1,0 +1,230 @@
+{
+  "model": "built-in planner",
+  "questions": 12,
+  "correct": 10,
+  "answers_with_ungrounded_numbers": 0,
+  "answered_by_llm": 0,
+  "median_seconds": 0.0,
+  "results": [
+    {
+      "question": "What were total net sales?",
+      "correct": true,
+      "answer": "The total Net Sales was 18,357.50 [E1].",
+      "ungrounded": [],
+      "mode": "rules",
+      "seconds": 0.0,
+      "tools": [
+        [
+          "query_data",
+          {
+            "measure": "Net Sales"
+          },
+          true
+        ]
+      ]
+    },
+    {
+      "question": "What were net sales at the Airport branch in November?",
+      "correct": true,
+      "answer": "The total Net Sales for Airport in 2024-11 was 1,041.50 [E1].",
+      "ungrounded": [],
+      "mode": "rules",
+      "seconds": 0.0,
+      "tools": [
+        [
+          "query_data",
+          {
+            "measure": "Net Sales",
+            "filters": {
+              "Branch": "Airport"
+            },
+            "period": "2024-11"
+          },
+          true
+        ]
+      ]
+    },
+    {
+      "question": "Which drink earns the most?",
+      "correct": true,
+      "answer": "Iced Latte had the highest total Net Sales: 7,596, 41.38% of the total. Next: Hot Chocolate (4,504), Green Tea (3,495), Espresso (2,762.50) [E1].",
+      "ungrounded": [],
+      "mode": "rules",
+      "seconds": 0.0,
+      "tools": [
+        [
+          "query_data",
+          {
+            "measure": "Net Sales",
+            "group_by": "Drink"
+          },
+          true
+        ]
+      ]
+    },
+    {
+      "question": "Which branch sold the least in February 2025?",
+      "correct": true,
+      "answer": "Airport had the lowest total Net Sales in 2025-02: 919.50, 25.98% of the total. Next: Old Town (1,006.50), Harbour (1,613) [E1].",
+      "ungrounded": [],
+      "mode": "rules",
+      "seconds": 0.0,
+      "tools": [
+        [
+          "query_data",
+          {
+            "measure": "Net Sales",
+            "group_by": "Branch",
+            "period": "2025-02",
+            "order": "lowest"
+          },
+          true
+        ]
+      ]
+    },
+    {
+      "question": "How many Green Tea drinks did we sell in December?",
+      "correct": false,
+      "answer": "The closest passage is in staff_guide.txt, page 1: \"Opening hours are 7 am to 6 pm on weekdays. Loyalty cards give a free drink after 9 purchases.\" [E1]",
+      "ungrounded": [],
+      "mode": "rules",
+      "seconds": 0.0,
+      "tools": [
+        [
+          "search_text",
+          {
+            "query": "How many Green Tea drinks did we sell in December?"
+          },
+          true
+        ]
+      ]
+    },
+    {
+      "question": "Why did sales fall in January?",
+      "correct": true,
+      "answer": "Total Net Sales went down by 1,188 (28.89%), from 4,112 in 2024-12 to 2,924 in 2025-01 [E1]. The biggest driver was Harbour (Branch), which changed by -1,110, mostly in Iced Latte (-1,053) [E1]. A likely cause: 16 of 22 reviews for Harbour in 2025-01 were negative (72.73%), most often about defects and quality (16 mentions) [E2]. One customer wrote: \"The ice machine is still broken. Terrible visit.\"",
+      "ungrounded": [],
+      "mode": "rules",
+      "seconds": 0.1,
+      "tools": [
+        [
+          "compare_periods",
+          {
+            "measure": "Net Sales",
+            "after": "2025-01"
+          },
+          true
+        ],
+        [
+          "review_themes",
+          {
+            "filters": {
+              "Branch": "Harbour"
+            },
+            "period": "2025-01"
+          },
+          true
+        ]
+      ]
+    },
+    {
+      "question": "By what percent did net sales change between December and January?",
+      "correct": true,
+      "answer": "Total Net Sales went down by 1,188 (28.89%), from 4,112 in 2024-12 to 2,924 in 2025-01 [E1].",
+      "ungrounded": [],
+      "mode": "rules",
+      "seconds": 0.0,
+      "tools": [
+        [
+          "compare_periods",
+          {
+            "measure": "Net Sales",
+            "before": "2024-12",
+            "after": "2025-01"
+          },
+          true
+        ]
+      ]
+    },
+    {
+      "question": "What are customers unhappy about at Harbour?",
+      "correct": true,
+      "answer": "16 of 39 reviews for Harbour were negative (41.03%), most often about defects and quality (16 mentions) [E1]. One customer wrote: \"The ice machine is still broken. Terrible visit.\"",
+      "ungrounded": [],
+      "mode": "rules",
+      "seconds": 0.0,
+      "tools": [
+        [
+          "review_themes",
+          {
+            "filters": {
+              "Branch": "Harbour"
+            }
+          },
+          true
+        ]
+      ]
+    },
+    {
+      "question": "What was the average sale value?",
+      "correct": false,
+      "answer": "I can't answer that from the uploaded files. Nothing in the documents or reviews matches 'What was the average sale value?'.",
+      "ungrounded": [],
+      "mode": "rules",
+      "seconds": 0.0,
+      "tools": [
+        [
+          "search_text",
+          {
+            "query": "What was the average sale value?"
+          },
+          false
+        ]
+      ]
+    },
+    {
+      "question": "After how many purchases is there a free drink?",
+      "correct": true,
+      "answer": "The closest passage is in staff_guide.txt, page 1: \"Opening hours are 7 am to 6 pm on weekdays. Loyalty cards give a free drink after 9 purchases.\" [E1]",
+      "ungrounded": [],
+      "mode": "rules",
+      "seconds": 0.0,
+      "tools": [
+        [
+          "search_text",
+          {
+            "query": "After how many purchases is there a free drink?"
+          },
+          true
+        ]
+      ]
+    },
+    {
+      "question": "What were sales in the Downtown branch?",
+      "correct": true,
+      "answer": "I can't answer that: the uploaded data does not include Downtown.",
+      "ungrounded": [],
+      "mode": "rules",
+      "seconds": 0.0,
+      "tools": []
+    },
+    {
+      "question": "What were net sales in 2022?",
+      "correct": true,
+      "answer": "I can't answer that from the uploaded files. No data for 2022. 'till_export.csv' covers 2024-10-01 to 2025-02-28.",
+      "ungrounded": [],
+      "mode": "rules",
+      "seconds": 0.0,
+      "tools": [
+        [
+          "query_data",
+          {
+            "measure": "Net Sales",
+            "period": "2022"
+          },
+          false
+        ]
+      ]
+    }
+  ]
+}

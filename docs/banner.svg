@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-label="InsightForge: ask your business data why">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#071226"/><stop offset="1" stop-color="#12285a"/></linearGradient>
+    <linearGradient id="ln" x1="0" x2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#7c9cff"/></linearGradient>
+  </defs>
+  <style>
+    text { font-family: "Segoe UI", system-ui, sans-serif; }
+    .trend { stroke-dasharray: 1000; animation: draw 5s ease-in-out infinite; }
+    .drop { animation: pulse 5s ease-in-out infinite; transform-origin: 885px 226px; transform-box: view-box; }
+    .why { animation: show 5s ease-in-out infinite; }
+    @keyframes draw { 0% { stroke-dashoffset: 1000 } 45%, 100% { stroke-dashoffset: 0 } }
+    @keyframes pulse { 0%, 35% { opacity: 0; transform: scale(.2) } 48% { opacity: 1; transform: scale(1.5) } 56%, 100% { opacity: 1; transform: scale(1) } }
+    @keyframes show { 0%, 50% { opacity: 0 } 60%, 100% { opacity: 1 } }
+    @media (prefers-reduced-motion: reduce) { .trend, .drop, .why { animation: none } }
+  </style>
+  <rect width="1200" height="320" rx="20" fill="url(#bg)"/>
+  <g stroke="#ffffff" stroke-opacity=".08"><path d="M640 80H1150M640 140H1150M640 200H1150M640 260H1150"/></g>
+  <text x="60" y="142" font-size="68" font-weight="800" fill="#fff">InsightForge</text>
+  <text x="62" y="192" font-size="27" fill="#a9bbe6">Ask your business data why.</text>
+  <text x="62" y="228" font-size="27" fill="#a9bbe6">Get the answer with evidence.</text>
+  <path class="trend" d="M650 150L725 118L800 134L885 226L970 178L1050 120L1140 86" fill="none" stroke="url(#ln)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle class="drop" cx="885" cy="226" r="11" fill="#ff5470" stroke="#0b1836" stroke-width="4"/>
+  <g class="why"><rect x="910" y="222" width="236" height="50" rx="10" fill="#fff"/><text x="926" y="253" font-size="18" font-weight="600" fill="#12203f">Leaking kettles, West</text></g>
+</svg>

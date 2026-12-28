@@ -1,0 +1,12 @@
+# docker compose up --build, then open http://localhost:8000
+services:
+  app:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      # Ollama running on your own machine. Without it, the built-in planner answers.
+      INSIGHTFORGE_LLM_URL: http://host.docker.internal:11434
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["data:/data"]
+volumes:
+  data:
