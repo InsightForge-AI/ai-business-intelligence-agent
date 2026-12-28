@@ -1,10 +1,10 @@
 {
   "model": "qwen3:4b-instruct",
   "questions": 12,
-  "correct": 12,
-  "answers_with_ungrounded_numbers": 1,
+  "correct": 11,
+  "answers_with_ungrounded_numbers": 0,
   "answered_by_llm": 12,
-  "median_seconds": 6.0,
+  "median_seconds": 6.4,
   "results": [
     {
       "question": "What were total net sales?",
@@ -12,7 +12,7 @@
       "answer": "Total net sales were $18,357.50 [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 5.5,
+      "seconds": 5.8,
       "tools": [
         [
           "query_data",
@@ -31,7 +31,7 @@
       "answer": "Net sales at the Airport branch in November were $1041.50 [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 5.8,
+      "seconds": 6.4,
       "tools": [
         [
           "query_data",
@@ -50,10 +50,10 @@
     {
       "question": "Which drink earns the most?",
       "correct": true,
-      "answer": "Iced Latte earns the most with 7596 in Net Sales, which is 41.38% of total sales [E1].",
+      "answer": "Iced Latte earns the most with $7,596 in Net Sales, which is 41.38% of total sales [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 5.4,
+      "seconds": 6.1,
       "tools": [
         [
           "query_data",
@@ -72,7 +72,7 @@
       "answer": "The Airport branch sold the least in February 2025 with $919.5 in net sales [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 6.1,
+      "seconds": 6.8,
       "tools": [
         [
           "query_data",
@@ -88,36 +88,25 @@
     },
     {
       "question": "How many Green Tea drinks did we sell in December?",
-      "correct": true,
-      "answer": "We sold 255 Green Tea drinks in December. This total includes all branches. [E2]",
+      "correct": false,
+      "answer": "The data does not support grouping by month for drinks. The file \"till_export.csv\" does not have a \"Month\" column, so it is impossible to determine how many Green Tea drinks were sold in December.",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 11.9,
+      "seconds": 9.7,
       "tools": [
         [
           "query_data",
           {
             "measure": "Qty",
+            "agg": "sum",
             "group_by": "Drink",
             "filters": {
-              "Branch": "Harbour",
-              "Drink": "Green Tea"
+              "Drink": "Green Tea",
+              "group_by": "Month"
             },
             "period": "2024-12"
           },
-          true
-        ],
-        [
-          "query_data",
-          {
-            "measure": "Qty",
-            "group_by": "Drink",
-            "filters": {
-              "Drink": "Green Tea"
-            },
-            "period": "2024-12"
-          },
-          true
+          false
         ]
       ]
     },
@@ -127,7 +116,7 @@
       "answer": "Sales fell in January at the Harbour branch because the iced latte sales dropped by 95.9% [E1]. This decline was likely caused by a broken ice machine, as 72.7% of customer reviews from that month mentioned defects or quality issues, with quotes like \"The ice machine is still broken. Terrible visit.\" [E2]. The drop in iced latte sales was the main driver of the overall sales fall [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 18.8,
+      "seconds": 18.6,
       "tools": [
         [
           "compare_periods",
@@ -156,10 +145,10 @@
     {
       "question": "By what percent did net sales change between December and January?",
       "correct": true,
-      "answer": "Net sales decreased by 28.89% from December to January [E1]. The main driver was a 61.17% drop in Harbour branch sales, primarily due to a 95.9% decline in Iced Latte orders [E1]. Customer reviews for the Harbour branch in January point to issues with drink quality and service, which likely contributed to the drop in Iced Latte sales [R1].",
+      "answer": "Net sales decreased by 28.89% from December to January [E1]. The main driver was a 61.17% drop in Harbour branch sales, primarily due to a 95.9% decline in Iced Latte orders [E1]. Customer reviews for the Harbour branch in January highlighted issues with drink quality and service, which likely contributed to the drop in Iced Latte sales [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 13.4,
+      "seconds": 14.2,
       "tools": [
         [
           "compare_periods",
@@ -175,10 +164,10 @@
     {
       "question": "What are customers unhappy about at Harbour?",
       "correct": true,
-      "answer": "Customers are unhappy about defects in the ice machine at Harbour, with 16 negative reviews mentioning issues like \"broken\" and \"terrible visit\" [E1]. The machine's failure prevents customers from getting iced lattes, which is a key product [E1]. There is no reported dissatisfaction about design or appearance [E1].",
+      "answer": "Customers are unhappy about defects and quality issues at Harbour, particularly the ice machine being broken. This is mentioned in 16 negative reviews, with quotes like \"The ice machine is still broken. Terrible visit.\" and \"Ice machine broken again, no iced latte for me. Awful.\" [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 10.7,
+      "seconds": 11.3,
       "tools": [
         [
           "review_themes",
@@ -198,7 +187,7 @@
       "answer": "The average sale value was $10.28 [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 3.9,
+      "seconds": 4.2,
       "tools": [
         [
           "query_data",
@@ -216,7 +205,7 @@
       "answer": "A free drink is given after 9 purchases [staff_guide.txt].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 2.6,
+      "seconds": 2.8,
       "tools": [
         [
           "search_text",
@@ -233,7 +222,7 @@
       "answer": "The data does not include a branch called \"Downtown\". The branches in the dataset are Harbour, Old Town, and Airport [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 5.9,
+      "seconds": 6.4,
       "tools": [
         [
           "query_data",
@@ -251,12 +240,10 @@
     {
       "question": "What were net sales in 2022?",
       "correct": true,
-      "answer": "The data starts from 2024-10-01 and does not include 2022. There is no information available about net sales in 2022.",
-      "ungrounded": [
-        "2024-10-01"
-      ],
+      "answer": "The data does not cover 2022.",
+      "ungrounded": [],
       "mode": "llm",
-      "seconds": 10.4,
+      "seconds": 2.3,
       "tools": [
         [
           "search_text",

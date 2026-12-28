@@ -1,110 +1,106 @@
-# DocuMind — AI Document Intelligence Platform
+<p align="center"><img src="docs/banner.svg" alt="InsightForge: ask your business data why, and get the answer with evidence" width="100%"></p>
 
-DocuMind takes an uploaded document (PDF, DOCX, XLSX, CSV, or an image) and
-runs it through a pipeline of specialized AI microservices — intent
-routing, OCR/table extraction, NLP, statistical/ML analysis, and
-retrieval-augmented Q&A — each optionally enhanced by its own local LLM,
-served entirely offline via [Ollama](https://ollama.com). No document data
-or LLM calls ever leave your machine.
+<p align="center">
+  <a href="https://github.com/InsightForge-AI/ai-business-intelligence-agent/actions/workflows/ci.yml"><img src="https://github.com/InsightForge-AI/ai-business-intelligence-agent/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <img src="https://img.shields.io/badge/Python-3.11%2B-257de0?logo=python&logoColor=white" alt="Python 3.11 or newer">
+  <img src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI">
+  <img src="https://img.shields.io/badge/pandas-150458?logo=pandas&logoColor=white" alt="pandas">
+  <img src="https://img.shields.io/badge/LLM-local%20with%20Ollama-111111?logo=ollama&logoColor=white" alt="Runs a local LLM with Ollama">
+</p>
 
-## What it does
+**InsightForge is a business intelligence agent.** Give it a sales file and customer reviews, and ask *"Why did sales drop in March?"* It finds what changed, traces it to a product and region, checks what customers said there, and shows the evidence for every number.
 
-1. You upload a document via `POST /api/upload` (or the backend's
-   `/docs` page, which gives you a form for every endpoint).
-2. The **agent** service reads your query and the document's metadata,
-   asks a local LLM (Phi-3) to classify intent, and decides which
-   analysis modules the request actually needs.
-3. The relevant modules run in parallel:
-   - **cv** — OCR, table/key-value extraction, chart detection (Llama 3)
-   - **nlp** — summarization, keyword/entity extraction, sentiment, topics (Mistral)
-   - **ml** — statistics, KPIs, trends, outlier and business-rule analysis (DeepSeek-R1)
-   - **rag** — chunking, embedding, and question-answering over the document's content (Qwen 2.5)
-4. The **backend** orchestrates all of it, aggregates each module's
-   result into one response, and returns it — even if one module fails
-   or its LLM is unreachable, since every module has a deterministic
-   fallback (see [Known limitations](#known-limitations)).
+<p align="center"><img src="docs/screenshot.png" alt="InsightForge tracing a March sales drop to leaking Aurora Kettles in the West region" width="900"></p>
 
-## Architecture
-
-```
-                         ┌─────────────┐
-   Client ──── /api ────▶│   backend    │── orchestrates ──┐
-                         │  (port 8000) │                   │
-                         └─────────────┘                    │
-                                                              ▼
-              ┌────────┬────────┬────────┬────────┬────────┐
-              │ agent  │   ml   │  nlp   │   cv    │  rag   │
-              │ :8001  │ :8002  │ :8003  │ :8004*  │ :8005* │
-              │ Phi-3  │DeepSeek│Mistral │ Llama 3 │ Qwen2.5│
-              └────────┴────────┴────────┴────────┴────────┘
-                                    │
-                              Ollama (local)
-                          http://127.0.0.1:11434
-```
-<sub>* run.py starts rag on 8004 and cv on 8005.</sub>
-
-Each service is an independent FastAPI app, started as its own OS
-process by [run.py](run.py) — this mirrors how they'd actually be
-deployed (separately, not as one monolith), and is also why each
-service's tests must be run individually (see below).
-
-## Getting started
-
-**Requirements:** Python 3.12, and optionally [Ollama](https://ollama.com)
-if you want real LLM-enhanced output instead of the deterministic
-fallback results.
+## ⚡ Try it in two minutes
 
 ```bash
-pip install -r requirements.txt
-python run.py
+git clone https://github.com/InsightForge-AI/ai-business-intelligence-agent.git
+cd ai-business-intelligence-agent
+pip install ".[ocr]"
+python -m insightforge
 ```
 
-This starts all 6 services. Open **http://127.0.0.1:8000/docs** for the
-backend's interactive API docs (each service also exposes its own
-`/docs` on its own port).
+Open **http://127.0.0.1:8000** and click **Try it with sample data**. Or use Docker: `docker compose up --build`.
 
-### Enabling real LLM output (optional)
+It works straight away with a built-in planner. For freer questions, install [Ollama](https://ollama.com) and run `ollama pull qwen3:4b-instruct`. InsightForge finds it by itself, and your data stays on your machine.
 
-Without Ollama running, every service still works — each one catches
-the failed LLM call and falls back to its deterministic result (OCR
-text as-is, statistical summary instead of an LLM-written one, etc.).
-To get the actual LLM-enhanced output:
+## 🧠 How it works
+
+```mermaid
+flowchart LR
+    Q([Your question]) --> A{Agent}
+    A -->|picks a tool| T[query_data<br>compare_periods<br>find_anomalies<br>review_themes<br>search_text]
+    T -->|result or error| A
+    A --> G[Number check]
+    G -->|not in the evidence| A
+    G --> R([Answer, charts, evidence])
+```
+
+- **It is a real agent loop.** The model picks a tool, reads the result, and decides what to do next. If a call is wrong, the error tells it how to fix it.
+- **The model never does the maths.** Every figure is calculated in pandas. The model only chooses what to calculate and explains the result.
+- **Numbers are checked.** Each number in an answer is matched against the evidence. The model gets one chance to correct a mismatch, and anything left is flagged on screen.
+- **It finds the real driver.** If every region falls 10%, no region is "the cause". InsightForge looks for the segment that moved more than its fair share, then drills into it.
+- **It keeps working without a model.** A rule-based planner uses the same tools and evidence.
+
+| You upload | It becomes |
+|---|---|
+| CSV, XLSX | Sales tables or reviews, with column meanings worked out automatically |
+| PDF, DOCX, TXT, MD | Searchable passages |
+| PNG, JPG | Text read by OCR, then searchable |
+
+## 📊 Measured, not claimed
+
+| | Main set (30) | Held-out set (12) | Typical time per answer |
+|---|---|---|---|
+| Built-in planner, no LLM | 30 | **10** | under 1 s |
+| `qwen3:4b-instruct` on a 4 GB laptop GPU | 27 | **11** | 6 s |
+
+The main set is 30 questions about the sample shop. I improved the app while looking at it, so treat it as a regression test. The **held-out set is the fairer number**: 12 questions about a different business with different column names. I haven't tuned for it. The planner scored 10 on its first run too, and the model scored 12 on its first run and 11 on the final version. Small models vary, and every answer is saved in [evals/results](evals/results). Correct answers are calculated separately from the app's own analytics code.
 
 ```bash
-ollama pull phi3
-ollama pull deepseek-r1:1.5b
-ollama pull mistral
-ollama pull llama3
-ollama pull qwen2.5:3b
-ollama pull nomic-embed-text   # used by rag for embeddings
+python -m evals.run                          # built-in planner
+python -m evals.run --mode llm --set holdout # your local model
 ```
 
-Then just run `python run.py` as above — each service talks to
-`http://127.0.0.1:11434` automatically once its model is present.
+## 🔧 Settings
 
-## Running tests
+Set these as environment variables. All are optional, and [.env.example](.env.example) lists the rest.
 
-```bash
-cd backend && pip install -r requirements.txt && python -m pytest tests/ -q
-cd agent   && pip install -r requirements.txt && python -m pytest tests/ -q
-cd ml      && pip install -r requirements.txt && python -m pytest tests/ -q
-cd nlp     && pip install -r requirements.txt && python -m pytest tests/ -q
-cd cv      && pip install -r requirements.txt && python -m pytest tests/ -q
-cd rag     && pip install -r requirements.txt && python -m pytest tests/ -q
+| Variable | Default | Purpose |
+|---|---|---|
+| `INSIGHTFORGE_LLM_MODEL` | `qwen3:4b-instruct` | Any model that supports tool calling |
+| `INSIGHTFORGE_LLM_PROVIDER` | `ollama` | Set to `openai` for any OpenAI-compatible API |
+| `INSIGHTFORGE_LLM_URL` | `http://127.0.0.1:11434` | For OpenAI-compatible APIs, include `/v1` |
+| `INSIGHTFORGE_LLM_API_KEY` | empty | Needed for hosted APIs |
+| `INSIGHTFORGE_MODE` | `auto` | `rules` turns the LLM off |
+
+With a hosted API, your question, column names, example values and calculated results are sent to that provider.
+
+## 🗂️ Project layout
+
+```
+insightforge/
+  ingest.py      files to clean tables or text       agent.py      the tool-calling loop
+  schema.py      what each column means              planner.py    answers without an LLM
+  analytics.py   totals, drivers, anomalies          grounding.py  checks every number
+  reviews.py     sentiment, themes, search           api.py        HTTP API and web page
+  tools.py       what the agent can do               static/       the web page
+evals/           questions with known answers, and saved results
 ```
 
-Run each service's suite **separately**, from that service's own
-directory — see [Known limitations](#known-limitations) for why a single
-combined `pytest` run from the repo root doesn't work.
+Run the tests with `pip install -e ".[ocr,dev]"` and `pytest`.
 
-## Known limitations
+## ⚠️ Limits
 
-- **Services must be tested individually, not combined.** Several
-  services use identically-named internal packages (`analysis`, `api`,
-  `llm`). Each is completely safe as its own process — this only
-  matters if you try to `pytest` more than one service in the same
-  Python process at once, which `run.py` never does.
-- **No CI pipeline yet** — tests are run manually per the commands above.
-- **No authentication.** Anyone who can reach a service's port can use
-  it. Fine for local/offline use; would need addressing before any
-  multi-user or internet-facing deployment.
+- **No login.** Run it on your own machine or behind something that adds access control.
+- **It finds patterns, not proof.** A drop and a wave of complaints happening together suggest a cause. They don't prove it.
+- **The number check has a blind spot.** It proves a number came from your data, not that the sentence around it is right. The evidence is one click away for that reason.
+- **English only** for questions and reviews. Review themes come from a fixed list.
+- **Ambiguous dates** such as 03/04/2025 are read month-first, unless another date in the column shows otherwise.
+- **OCR can drop spaces**, and scanned PDFs need to be uploaded as images.
+- **The sample data is invented**, with the March story planted on purpose.
+
+## 👥 Team
+
+InsightForge began as a team project with separate agent, ML, NLP, computer vision and RAG services. Thank you to [everyone who contributed](https://github.com/InsightForge-AI/ai-business-intelligence-agent/graphs/contributors). Version 1.0 rebuilds that work as one tested application, led by [Nasir Hussain](https://github.com/ShahhNasir). The original services are kept at the [`documind-microservices`](https://github.com/InsightForge-AI/ai-business-intelligence-agent/tree/documind-microservices) tag.

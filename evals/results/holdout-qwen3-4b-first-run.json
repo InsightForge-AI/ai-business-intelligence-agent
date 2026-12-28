@@ -1,0 +1,271 @@
+{
+  "model": "qwen3:4b-instruct",
+  "questions": 12,
+  "correct": 12,
+  "answers_with_ungrounded_numbers": 1,
+  "answered_by_llm": 12,
+  "median_seconds": 6.0,
+  "results": [
+    {
+      "question": "What were total net sales?",
+      "correct": true,
+      "answer": "Total net sales were $18,357.50 [E1].",
+      "ungrounded": [],
+      "mode": "llm",
+      "seconds": 5.5,
+      "tools": [
+        [
+          "query_data",
+          {
+            "measure": "Net Sales",
+            "agg": "sum",
+            "group_by": "none"
+          },
+          true
+        ]
+      ]
+    },
+    {
+      "question": "What were net sales at the Airport branch in November?",
+      "correct": true,
+      "answer": "Net sales at the Airport branch in November were $1041.50 [E1].",
+      "ungrounded": [],
+      "mode": "llm",
+      "seconds": 5.8,
+      "tools": [
+        [
+          "query_data",
+          {
+            "measure": "Net Sales",
+            "group_by": "Branch",
+            "filters": {
+              "Branch": "Airport"
+            },
+            "period": "2024-11"
+          },
+          true
+        ]
+      ]
+    },
+    {
+      "question": "Which drink earns the most?",
+      "correct": true,
+      "answer": "Iced Latte earns the most with 7596 in Net Sales, which is 41.38% of total sales [E1].",
+      "ungrounded": [],
+      "mode": "llm",
+      "seconds": 5.4,
+      "tools": [
+        [
+          "query_data",
+          {
+            "measure": "Net Sales",
+            "agg": "sum",
+            "group_by": "Drink"
+          },
+          true
+        ]
+      ]
+    },
+    {
+      "question": "Which branch sold the least in February 2025?",
+      "correct": true,
+      "answer": "The Airport branch sold the least in February 2025 with $919.5 in net sales [E1].",
+      "ungrounded": [],
+      "mode": "llm",
+      "seconds": 6.1,
+      "tools": [
+        [
+          "query_data",
+          {
+            "measure": "Net Sales",
+            "agg": "sum",
+            "group_by": "Branch",
+            "period": "2025-02"
+          },
+          true
+        ]
+      ]
+    },
+    {
+      "question": "How many Green Tea drinks did we sell in December?",
+      "correct": true,
+      "answer": "We sold 255 Green Tea drinks in December. This total includes all branches. [E2]",
+      "ungrounded": [],
+      "mode": "llm",
+      "seconds": 11.9,
+      "tools": [
+        [
+          "query_data",
+          {
+            "measure": "Qty",
+            "group_by": "Drink",
+            "filters": {
+              "Branch": "Harbour",
+              "Drink": "Green Tea"
+            },
+            "period": "2024-12"
+          },
+          true
+        ],
+        [
+          "query_data",
+          {
+            "measure": "Qty",
+            "group_by": "Drink",
+            "filters": {
+              "Drink": "Green Tea"
+            },
+            "period": "2024-12"
+          },
+          true
+        ]
+      ]
+    },
+    {
+      "question": "Why did sales fall in January?",
+      "correct": true,
+      "answer": "Sales fell in January at the Harbour branch because the iced latte sales dropped by 95.9% [E1]. This decline was likely caused by a broken ice machine, as 72.7% of customer reviews from that month mentioned defects or quality issues, with quotes like \"The ice machine is still broken. Terrible visit.\" [E2]. The drop in iced latte sales was the main driver of the overall sales fall [E1].",
+      "ungrounded": [],
+      "mode": "llm",
+      "seconds": 18.8,
+      "tools": [
+        [
+          "compare_periods",
+          {
+            "period": "2025-01",
+            "compare_to": "2024-12",
+            "measure": "Net Sales",
+            "filters": {
+              "Branch": "Harbour"
+            }
+          },
+          true
+        ],
+        [
+          "review_themes",
+          {
+            "filters": {
+              "Branch": "Harbour"
+            },
+            "period": "2025-01"
+          },
+          true
+        ]
+      ]
+    },
+    {
+      "question": "By what percent did net sales change between December and January?",
+      "correct": true,
+      "answer": "Net sales decreased by 28.89% from December to January [E1]. The main driver was a 61.17% drop in Harbour branch sales, primarily due to a 95.9% decline in Iced Latte orders [E1]. Customer reviews for the Harbour branch in January point to issues with drink quality and service, which likely contributed to the drop in Iced Latte sales [R1].",
+      "ungrounded": [],
+      "mode": "llm",
+      "seconds": 13.4,
+      "tools": [
+        [
+          "compare_periods",
+          {
+            "period": "2025-01",
+            "compare_to": "2024-12",
+            "measure": "Net Sales"
+          },
+          true
+        ]
+      ]
+    },
+    {
+      "question": "What are customers unhappy about at Harbour?",
+      "correct": true,
+      "answer": "Customers are unhappy about defects in the ice machine at Harbour, with 16 negative reviews mentioning issues like \"broken\" and \"terrible visit\" [E1]. The machine's failure prevents customers from getting iced lattes, which is a key product [E1]. There is no reported dissatisfaction about design or appearance [E1].",
+      "ungrounded": [],
+      "mode": "llm",
+      "seconds": 10.7,
+      "tools": [
+        [
+          "review_themes",
+          {
+            "filters": {
+              "Branch": "Harbour"
+            },
+            "period": "2024-10-03..2025-02-26"
+          },
+          true
+        ]
+      ]
+    },
+    {
+      "question": "What was the average sale value?",
+      "correct": true,
+      "answer": "The average sale value was $10.28 [E1].",
+      "ungrounded": [],
+      "mode": "llm",
+      "seconds": 3.9,
+      "tools": [
+        [
+          "query_data",
+          {
+            "measure": "Net Sales",
+            "agg": "mean"
+          },
+          true
+        ]
+      ]
+    },
+    {
+      "question": "After how many purchases is there a free drink?",
+      "correct": true,
+      "answer": "A free drink is given after 9 purchases [staff_guide.txt].",
+      "ungrounded": [],
+      "mode": "llm",
+      "seconds": 2.6,
+      "tools": [
+        [
+          "search_text",
+          {
+            "query": "After how many purchases is there a free drink?"
+          },
+          true
+        ]
+      ]
+    },
+    {
+      "question": "What were sales in the Downtown branch?",
+      "correct": true,
+      "answer": "The data does not include a branch called \"Downtown\". The branches in the dataset are Harbour, Old Town, and Airport [E1].",
+      "ungrounded": [],
+      "mode": "llm",
+      "seconds": 5.9,
+      "tools": [
+        [
+          "query_data",
+          {
+            "measure": "Net Sales",
+            "group_by": "Branch",
+            "filters": {
+              "Branch": "Downtown"
+            }
+          },
+          false
+        ]
+      ]
+    },
+    {
+      "question": "What were net sales in 2022?",
+      "correct": true,
+      "answer": "The data starts from 2024-10-01 and does not include 2022. There is no information available about net sales in 2022.",
+      "ungrounded": [
+        "2024-10-01"
+      ],
+      "mode": "llm",
+      "seconds": 10.4,
+      "tools": [
+        [
+          "search_text",
+          {
+            "query": "What were net sales in 2022?"
+          },
+          false
+        ]
+      ]
+    }
+  ]
+}
