@@ -1,10 +1,10 @@
 {
   "model": "qwen3:4b-instruct",
   "questions": 30,
-  "correct": 27,
+  "correct": 28,
   "answers_with_ungrounded_numbers": 1,
   "answered_by_llm": 30,
-  "median_seconds": 6.45,
+  "median_seconds": 7.15,
   "results": [
     {
       "question": "What was total revenue?",
@@ -12,7 +12,7 @@
       "answer": "Total revenue was $196,955 [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 5.3,
+      "seconds": 12.0,
       "tools": [
         [
           "query_data",
@@ -31,14 +31,13 @@
       "answer": "Total revenue in March 2025 was $29,502 [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 5.4,
+      "seconds": 5.8,
       "tools": [
         [
           "query_data",
           {
             "measure": "revenue",
             "agg": "sum",
-            "group_by": "month",
             "period": "2025-03"
           },
           true
@@ -48,10 +47,10 @@
     {
       "question": "How much profit did we make in Q2 2025?",
       "correct": true,
-      "answer": "In Q2 2025, the total profit was $49,463 [E1]. This figure is consistent across all data points for that quarter. There are no variations in profit within Q2 2025.",
+      "answer": "In Q2 2025, the total profit was $49,463 [E1]. This figure is consistent across all data points for that quarter.",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 8.4,
+      "seconds": 7.5,
       "tools": [
         [
           "query_data",
@@ -73,18 +72,18 @@
       "answer": "497 units of Trail Bottle were sold in May [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 6.5,
+      "seconds": 7.3,
       "tools": [
         [
           "query_data",
           {
             "measure": "units",
-            "agg": "sum",
             "group_by": "product",
             "filters": {
               "product": "Trail Bottle",
               "period": "2025-05"
-            }
+            },
+            "period": "2025-05"
           },
           true
         ]
@@ -93,10 +92,10 @@
     {
       "question": "How many orders did we get in April?",
       "correct": false,
-      "answer": "The data does not cover April 2025. The sales record starts from 2025-01-01, but there is no entry for April in the provided dataset.",
+      "answer": "We received 920 orders in April. [E2]",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 6.4,
+      "seconds": 10.1,
       "tools": [
         [
           "query_data",
@@ -105,10 +104,21 @@
             "agg": "sum",
             "group_by": "month",
             "filters": {
-              "month": "April"
-            }
+              "product": "Aurora Kettle"
+            },
+            "period": "2025-04"
           },
-          false
+          true
+        ],
+        [
+          "query_data",
+          {
+            "measure": "units",
+            "agg": "sum",
+            "group_by": "month",
+            "period": "2025-04"
+          },
+          true
         ]
       ]
     },
@@ -118,15 +128,17 @@
       "answer": "Revenue in the West region in January was $11,707 [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 5.6,
+      "seconds": 6.4,
       "tools": [
         [
           "query_data",
           {
             "measure": "revenue",
             "group_by": "region",
-            "period": "2025-01",
-            "percent_of": "none"
+            "filters": {
+              "region": "West"
+            },
+            "period": "2025-01"
           },
           true
         ]
@@ -135,10 +147,10 @@
     {
       "question": "What was online revenue in June?",
       "correct": true,
-      "answer": "Online revenue in June was $20,632 [E2].",
+      "answer": "Online revenue in June was $20,632 [E2]. This represents 61.68% of total June revenue [E2].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 8.4,
+      "seconds": 12.6,
       "tools": [
         [
           "query_data",
@@ -165,32 +177,31 @@
     },
     {
       "question": "What is our average revenue per order?",
-      "correct": false,
-      "answer": "The data does not include an 'order_id' column, so I cannot calculate the average revenue per order. Revenue is aggregated by product, region, and channel, but not by individual orders.",
+      "correct": true,
+      "answer": "Our average revenue per order is $57.25 [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 5.7,
+      "seconds": 5.0,
       "tools": [
         [
           "query_data",
           {
             "measure": "revenue",
-            "agg": "mean",
-            "group_by": "order_id"
+            "agg": "mean"
           },
-          false
+          true
         ]
       ]
     },
     {
       "question": "What was our profit margin overall?",
       "correct": false,
-      "answer": "Our overall average profit margin was 27.4% [E1]. This is the mean profit across all products and regions in the dataset.",
+      "answer": "Our overall profit margin was 27.4%. This is the average profit margin across all products and regions [E1].",
       "ungrounded": [
         "27.4%"
       ],
       "mode": "llm",
-      "seconds": 7.5,
+      "seconds": 9.3,
       "tools": [
         [
           "query_data",
@@ -209,10 +220,10 @@
     {
       "question": "Which product has the highest revenue?",
       "correct": true,
-      "answer": "The product with the highest revenue is the Aurora Kettle, with $68,400 in revenue [E1].",
+      "answer": "The Aurora Kettle has the highest revenue at $68,400 [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 5.0,
+      "seconds": 4.9,
       "tools": [
         [
           "query_data",
@@ -228,16 +239,16 @@
     {
       "question": "Which product sold the fewest units?",
       "correct": true,
-      "answer": "The product that sold the fewest units is the Breeze Fan, with 837 units [E1].",
+      "answer": "The Breeze Fan sold the fewest units, with 494 units [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 4.7,
+      "seconds": 4.8,
       "tools": [
         [
           "query_data",
           {
             "measure": "units",
-            "agg": "sum",
+            "agg": "count",
             "group_by": "product"
           },
           true
@@ -250,7 +261,7 @@
       "answer": "The East region has the lowest revenue at $37,996 [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 4.9,
+      "seconds": 5.3,
       "tools": [
         [
           "query_data",
@@ -267,10 +278,10 @@
     {
       "question": "What was our best month for revenue?",
       "correct": true,
-      "answer": "Our best month for revenue was May, with $39,166 in revenue [E1]. This was higher than any other month in the period [E1]. Revenue in May was $39,166, compared to $33,754 in January and $31,115 in February [E1].",
+      "answer": "Our best month for revenue was May, with $39,166 in revenue [E1]. This was higher than any other month in the period [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 8.9,
+      "seconds": 6.7,
       "tools": [
         [
           "query_data",
@@ -287,10 +298,10 @@
     {
       "question": "Which channel brings in more profit?",
       "correct": true,
-      "answer": "The Online channel brings in more profit than the Store channel. Online generated $58,181 in profit, compared to $36,066 for the Store [E1]. This means Online accounts for 61.73% of total profit.",
+      "answer": "The Online channel brings in more profit than the Store channel. Online generated $58,181 in profit, compared to $36,066 for the Store [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 7.2,
+      "seconds": 6.4,
       "tools": [
         [
           "query_data",
@@ -309,7 +320,7 @@
       "answer": "The top product in the South in Q1 2025 was the Aurora Kettle, with a total revenue of $8,160 [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 8.3,
+      "seconds": 8.0,
       "tools": [
         [
           "query_data",
@@ -332,13 +343,12 @@
       "answer": "Revenue trend by month:  \n- January: $33,754  \n- February: $31,115  \n- March: $29,502  \n- April: $29,966  \n- May: $39,166  \n- June: $33,452 [E1]",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 9.4,
+      "seconds": 9.5,
       "tools": [
         [
           "query_data",
           {
             "measure": "revenue",
-            "agg": "sum",
             "group_by": "month",
             "period": "2025"
           },
@@ -349,10 +359,10 @@
     {
       "question": "Why did sales drop in March?",
       "correct": true,
-      "answer": "Sales dropped in March because the Aurora Kettle product, especially in the West region, faced severe quality issues with leaking lids [E1]. Customer reviews from that region and period highlight defects and leaks as the main complaints, with 92.86% of reviews being negative [E2]. These quality problems likely caused a significant drop in sales, particularly in the West region, where the decline was most pronounced.",
+      "answer": "Sales dropped in March primarily due to a sharp decline in Aurora Kettle sales, especially in the West region, where demand fell by 89.19% [E1]. This drop is likely caused by quality defects in the product, such as leaks from the lid, which customers reported in their reviews [E2]. The high volume of negative feedback and complaints about defects and refunds point to a significant customer experience issue [E2].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 15.5,
+      "seconds": 20.2,
       "tools": [
         [
           "compare_periods",
@@ -379,10 +389,10 @@
     {
       "question": "What drove the revenue increase in May compared with April?",
       "correct": true,
-      "answer": "The revenue increase in May compared to April was driven primarily by higher sales of the Trail Bottle, especially through the Online channel, which saw a 178.62% increase in sales [E1]. This growth was likely supported by positive customer sentiment, with all 11 reviews for the Trail Bottle in May being positive and focusing on price and value [E2]. No negative feedback or complaints were reported.",
+      "answer": "The revenue increase in May compared to April was driven primarily by higher sales of the Trail Bottle, which saw a 118% increase in revenue [E1]. This growth was especially strong in online sales, where the Trail Bottle's revenue jumped by 179% [E1]. Customer reviews for the Trail Bottle in May were all positive, with a 4.82 average rating and no negative feedback, suggesting strong customer satisfaction [E2].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 14.7,
+      "seconds": 17.9,
       "tools": [
         [
           "compare_periods",
@@ -408,10 +418,10 @@
     {
       "question": "Compare revenue in February and March",
       "correct": true,
-      "answer": "Revenue decreased in March compared to February, dropping by $1,613 (-5.18%) [E1]. The main drop was in the Aurora Kettle, especially in the West region, where sales fell by $3,960 (-89.19%) [E1]. Customer reviews from the West region for the Aurora Kettle in March highlight leaks from the lid as a major defect, with 92.86% of reviews being negative [E2]. This quality issue likely caused the significant drop in sales.",
+      "answer": "Revenue decreased in March compared to February, dropping by $1,613 (-5.18%) [E1]. The main drop was in the Aurora Kettle product, especially in the West region, where sales fell by $3,960 (-89.19%) [E1]. Customer reviews from the West region for the Aurora Kettle in March highlight defects like leaks from the lid, with 92.86% of reviews being negative [E2].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 18.2,
+      "seconds": 21.2,
       "tools": [
         [
           "compare_periods",
@@ -438,10 +448,10 @@
     {
       "question": "By what percentage did revenue change from April to May?",
       "correct": true,
-      "answer": "Revenue increased by 30.7% from April to May [E1]. The main driver was the Trail Bottle, which saw a 118% increase in sales [E1]. This growth was largely driven by online orders, which increased by 179% [E1]. Customer reviews for the Trail Bottle in May may provide further insight into the cause, but are not available in the current data.",
+      "answer": "Revenue increased by 30.7% from April to May [E1]. The main driver was the Trail Bottle, which saw a 118% increase in sales [E1]. This growth was largely driven by online orders, which increased by 179% [E1]. Customer reviews for the Trail Bottle in May may reveal specific reasons for the spike, such as improved design or performance.",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 11.9,
+      "seconds": 14.4,
       "tools": [
         [
           "compare_periods",
@@ -457,10 +467,10 @@
     {
       "question": "Why did Aurora Kettle revenue fall in March?",
       "correct": true,
-      "answer": "Aurora Kettle revenue fell in March due to a significant drop in sales in the West region, where 89.19% of sales declined [E1]. Customer reviews from the West region in March highlight defects like leaks from the lid, with 92.86% of reviews being negative [E2]. These quality issues likely caused customers to return or refuse to purchase the product, explaining the revenue drop.",
+      "answer": "Aurora Kettle revenue fell in March because of a significant drop in sales in the West region, where 89.19% of sales declined [E1]. This decline was driven by customer complaints about defects, especially leaks from the lid [E2]. The negative reviews, with 92.86% being negative and citing leaks as a key issue, likely caused customers to stop purchasing and return the product [E2].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 16.9,
+      "seconds": 21.6,
       "tools": [
         [
           "compare_periods",
@@ -490,10 +500,10 @@
     {
       "question": "What do customers complain about most?",
       "correct": true,
-      "answer": "Customers most commonly complain about defects and quality, especially leaks from the lid of the product [E1]. The issue is frequently mentioned in negative reviews, with specific complaints like \"leak\" and \"water\" [E1]. This concern is consistent across reviews from 2025-03 [E2].",
+      "answer": "Customers complain most about defects and quality, especially with the Aurora Kettle, where 46.75% of negative reviews mention leaks from the lid [E1]. Other products have issues with delivery and packaging, but quality defects are the top concern across all items.",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 10.1,
+      "seconds": 20.2,
       "tools": [
         [
           "review_themes",
@@ -507,7 +517,36 @@
         [
           "review_themes",
           {
-            "period": "2025-03"
+            "filters": {
+              "product": "Terra Mug"
+            }
+          },
+          true
+        ],
+        [
+          "review_themes",
+          {
+            "filters": {
+              "product": "Trail Bottle"
+            }
+          },
+          true
+        ],
+        [
+          "review_themes",
+          {
+            "filters": {
+              "product": "Breeze Fan"
+            }
+          },
+          true
+        ],
+        [
+          "review_themes",
+          {
+            "filters": {
+              "product": "Lumen Lamp"
+            }
           },
           true
         ]
@@ -516,14 +555,17 @@
     {
       "question": "What is the average rating for the Aurora Kettle?",
       "correct": true,
-      "answer": "The average rating for the Aurora Kettle is 3.13 [E1]. This rating is based on 77 customer reviews, with a significant number of complaints about defects, particularly leaks from the lid [E1].",
+      "answer": "The average rating for the Aurora Kettle is 3.13 [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 6.4,
+      "seconds": 7.0,
       "tools": [
         [
-          "review_themes",
+          "query_data",
           {
+            "measure": "rating",
+            "agg": "mean",
+            "group_by": "product",
             "filters": {
               "product": "Aurora Kettle"
             }
@@ -535,10 +577,10 @@
     {
       "question": "How many reviews did the Aurora Kettle get in March?",
       "correct": true,
-      "answer": "The Aurora Kettle received 32 reviews in March. [E2]",
+      "answer": "The Aurora Kettle received 32 reviews in March 2025 [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 11.3,
+      "seconds": 8.2,
       "tools": [
         [
           "query_data",
@@ -548,22 +590,8 @@
             "group_by": "product",
             "filters": {
               "product": "Aurora Kettle",
-              "region": "South"
-            },
-            "period": "2025-03"
-          },
-          true
-        ],
-        [
-          "query_data",
-          {
-            "measure": "rating",
-            "agg": "count",
-            "group_by": "product",
-            "filters": {
-              "product": "Aurora Kettle"
-            },
-            "period": "2025-03"
+              "period": "2025-03"
+            }
           },
           true
         ]
@@ -572,10 +600,10 @@
     {
       "question": "How many days do customers have to return an item?",
       "correct": true,
-      "answer": "Customers have 45 days to return an item for a full refund [E1].",
+      "answer": "Customers have 45 days to return an item for a full refund [policy.docx].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 3.1,
+      "seconds": 4.1,
       "tools": [
         [
           "search_text",
@@ -589,10 +617,10 @@
     {
       "question": "How long is the warranty on the Breeze Fan?",
       "correct": true,
-      "answer": "The Breeze Fan carries a 2 year warranty. [E1]",
+      "answer": "The Breeze Fan carries a 2 year warranty [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 3.3,
+      "seconds": 3.1,
       "tools": [
         [
           "search_text",
@@ -609,14 +637,14 @@
       "answer": "640 units of the Aurora Kettle are on hold according to the warehouse notice [E1].",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 5.4,
+      "seconds": 5.9,
       "tools": [
         [
           "search_text",
           {
             "query": "Aurora Kettle batch K-217 lid seal fault",
             "filters": {
-              "region": "all"
+              "region": "warehouse"
             }
           },
           true
@@ -626,10 +654,10 @@
     {
       "question": "What was revenue in 2019?",
       "correct": true,
-      "answer": "The data does not cover 2019.",
+      "answer": "The data does not cover 2019. There is no information about revenue for that year in the provided files.",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 2.1,
+      "seconds": 5.1,
       "tools": [
         [
           "search_text",
@@ -643,10 +671,10 @@
     {
       "question": "What was revenue in the Antarctica region?",
       "correct": true,
-      "answer": "There is no data for the Antarctica region in the provided files. [E1]",
+      "answer": "The data does not contain information about the Antarctica region. [E1]",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 2.8,
+      "seconds": 3.4,
       "tools": [
         [
           "search_text",
@@ -660,10 +688,10 @@
     {
       "question": "How many employees do we have?",
       "correct": true,
-      "answer": "I do not have any data about the number of employees. The provided files do not contain this information.",
+      "answer": "I cannot determine the number of employees from the provided files. None of the documents, tables, or images contain information about staff or employee counts.",
       "ungrounded": [],
       "mode": "llm",
-      "seconds": 3.4,
+      "seconds": 5.3,
       "tools": [
         [
           "search_text",

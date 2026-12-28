@@ -78,6 +78,11 @@ class SearchArgs(_Args):
     filters: Filters | None = None
 
 
+def _name_weeks(rows: list[dict], grain: str) -> list[dict]:
+    """Say what a week's date means, because models otherwise take it for the last day."""
+    return [{**r, "period": f"week starting {r['period']}"} for r in rows] if grain == "week" else rows
+
+
 @dataclass
 class Tool:
     name: str
@@ -322,7 +327,14 @@ def find_anomalies(ws: Workspace, args: AnomalyArgs) -> dict:
         "marks": [a["period"] for a in data["anomalies"]],
     }  # fmt: skip
     return {
-        "data": {"file": source.name, "metric": measure, "grain": grain, "filters": applied, **data},
+        "data": {
+            "file": source.name,
+            "metric": measure,
+            "grain": grain,
+            "filters": applied,
+            **data,
+            "anomalies": _name_weeks(data["anomalies"], grain),
+        },
         "chart": chart,
     }
 
@@ -342,13 +354,28 @@ def forecast_measure(ws: Workspace, args: ForecastArgs) -> dict:
     except ValueError as exc:
         raise ToolError(str(exc)) from exc
     metric = f"total {measure}" if measure else "number of rows"
+    # One range per row: given separate low and high values, small models pair them with the wrong number.
+    rows = [
+        {"period": r["period"], "expected": r["expected"], "likely_range": f"{r['low']} to {r['high']}"}
+        for r in data["forecast"]
+    ]
     chart = {
         "type": "line",
         "title": f"{metric} by {grain}, with forecast".capitalize(),
         "subtitle": _describe(applied) or "The shaded area is where past forecasts of this kind mostly landed",
         "points": points,
     }
-    return {"data": {"file": source.name, "metric": metric, "grain": grain, "filters": applied, **data}, "chart": chart}
+    return {
+        "data": {
+            "file": source.name,
+            "metric": metric,
+            "grain": grain,
+            "filters": applied,
+            **data,
+            "forecast": _name_weeks(rows, grain),
+        },
+        "chart": chart,
+    }
 
 
 def look_at_image(ws: Workspace, args: ImageArgs) -> dict:

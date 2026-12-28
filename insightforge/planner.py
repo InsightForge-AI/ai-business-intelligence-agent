@@ -267,7 +267,9 @@ def _anomaly(ask: _Question, run) -> str:
     d = step["data"]
     if not d["anomalies"]:
         return f"Nothing unusual: all {d['periods_checked']} periods are close to the typical {_fmt(d['typical_value'])} [{step['id']}]."
-    listed = "; ".join(f"a {a['kind']} in {a['period']} ({_fmt(a['value'])})" for a in d["anomalies"][:3])
+    listed = "; ".join(
+        f"a {a['kind']} in {a['period'].replace('week', 'the week')} ({_fmt(a['value'])})" for a in d["anomalies"][:3]
+    )
     return (
         f"Compared with a typical {grain} of {_fmt(d['typical_value'])} {d['metric']}, I found {listed} [{step['id']}]."
     )
@@ -283,11 +285,8 @@ def _forecast(ask: _Question, run) -> str:
     if not step["ok"]:
         return _failed(step)
     d, ref = step["data"], f"[{step['id']}]"
-    span = (
-        f"the {grain} of {d['forecast'][0]['period']}"
-        if steps == 1
-        else f"the {steps} {grain}s from {d['forecast'][0]['period']}"
-    )
+    first = d["forecast"][0]["period"].removeprefix("week starting ")
+    span = f"the {grain} of {first}" if steps == 1 else f"the {steps} {grain}s from {first}"
     text = (
         f"For {span}, I expect a {d['metric']}{_where(d['filters'])} of about {_fmt(d['total_expected'])}, most likely "
         f"between {_fmt(d['total_low'])} and {_fmt(d['total_high'])} {ref}."

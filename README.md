@@ -69,9 +69,9 @@ flowchart LR
 | | Main set (30) | Held-out set (12) | Typical time per answer |
 |---|---|---|---|
 | Built-in planner, no LLM | 30 | **10** | under 1 s |
-| `qwen3:4b-instruct` on a 4 GB laptop GPU | 27 | **11** | 6 s |
+| `qwen3:4b-instruct` on a 4 GB laptop GPU | 28 | **11** | 7 s |
 
-The main set is 30 questions about the sample shop. I improved the app while looking at it, so treat it as a regression test. The **held-out set is the fairer number**: 12 questions about a different business with different column names. I haven't tuned for it. The planner scored 10 on its first run too, and the model scored 12 on its first run and 11 on the final version. Small models vary, and every answer is saved in [evals/results](evals/results). Correct answers are calculated separately from the app's own analytics code.
+The main set is 30 questions about the sample shop. I improved the app while looking at it, so treat it as a regression test. The **held-out set is the fairer number**: 12 questions about a different business with different column names. I haven't tuned for it. The planner scored 10 on its first run too, and the model scored 12 on its first run and 11 on every version since. Small models vary, and every answer is saved in [evals/results](evals/results). Correct answers are calculated separately from the app's own analytics code.
 
 ```bash
 python -m evals.run                          # built-in planner
