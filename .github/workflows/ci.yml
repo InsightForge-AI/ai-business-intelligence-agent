@@ -20,6 +20,16 @@ jobs:
       - run: pip install -e '.[dev]'
       - run: ruff check . && ruff format --check .
       - run: pytest -q
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e '.[dev]' playwright && playwright install chrome
+      - run: pytest -q tests/test_browser.py
   evaluate:
     runs-on: ubuntu-latest
     steps:
@@ -41,9 +51,18 @@ jobs:
         run: |
           docker run -d --name app -p 8000:8000 insightforge
           for i in $(seq 30); do curl -sf localhost:8000/api/health && break || sleep 1; done
-          curl -sf -X POST localhost:8000/api/samples | grep warehouse_notice.png
-          curl -sf -X POST localhost:8000/api/ask -H 'Content-Type: application/json' \
+          docker exec app sh -c 'grep Uid /proc/1/status' | grep -qv "Uid:.0" || exit 1
+          curl -sf -c jar -X POST localhost:8000/api/guest
+          curl -sf -b jar localhost:8000/api/files | grep warehouse_notice.png
+          curl -sf -b jar -X POST localhost:8000/api/ask -H 'Content-Type: application/json' \
             -d '{"question":"Why did sales drop in March?"}' | tee answer.json
           grep -q "Aurora Kettle" answer.json
+      - name: Accounts survive a restart
+        run: |
+          curl -sf -c jar -X POST localhost:8000/api/register -H 'Content-Type: application/json' \
+            -d '{"email":"ci@example.com","password":"a long enough password"}'
+          docker restart app
+          for i in $(seq 30); do curl -sf localhost:8000/api/health && break || sleep 1; done
+          curl -sf -b jar localhost:8000/api/me | grep ci@example.com
       - if: failure()
         run: docker logs app

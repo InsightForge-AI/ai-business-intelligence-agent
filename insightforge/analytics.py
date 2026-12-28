@@ -152,20 +152,25 @@ def compare(
     return out
 
 
-def anomalies(df: pd.DataFrame, schema: Schema, measure: str | None, agg: str, grain: str) -> tuple[dict, list[dict]]:
-    """Flag periods far from the typical level, using the median so outliers cannot hide themselves."""
+def complete_series(df: pd.DataFrame, schema: Schema, measure: str | None, agg: str, grain: str) -> pd.Series:
+    """One value per period, with quiet periods as zero and half-finished first and last periods left out."""
     series = {}
     for key, part in df.groupby(group_keys(df, schema, grain), observed=True):
         series[key] = value_of(part, measure, agg)
     values = pd.Series(series, dtype=float).sort_index()
     if agg in ("sum", "count") and len(values):
         values = values.reindex(pd.period_range(values.index.min(), values.index.max()), fill_value=0)
-        # Half-finished first and last periods look like crashes. Leave them out.
         first, last = df[schema.date].min(), df[schema.date].max()
         if grain != "day" and values.index[0].start_time.date() < first.date():
             values = values.iloc[1:]
         if grain != "day" and len(values) and values.index[-1].end_time.date() > last.date():
             values = values.iloc[:-1]
+    return values
+
+
+def anomalies(df: pd.DataFrame, schema: Schema, measure: str | None, agg: str, grain: str) -> tuple[dict, list[dict]]:
+    """Flag periods far from the typical level, using the median so outliers cannot hide themselves."""
+    values = complete_series(df, schema, measure, agg, grain)
     typical = values.median() if len(values) else 0.0
     spread = 1.4826 * (values - typical).abs().median() if len(values) else 0.0
     spread = max(spread, 0.02 * abs(typical))

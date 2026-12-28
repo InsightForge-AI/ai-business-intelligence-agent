@@ -4,6 +4,9 @@ import io
 
 import pytest
 
+from insightforge.accounts import Accounts
+from insightforge.store import Store
+
 SALES = "Order Date;Item;Net Sales\n03/01/2025;Desk;$1,200.50\n14/02/2025;Chair;$300.00\n20/02/2025;Desk;$99.50\n"
 
 
@@ -84,6 +87,15 @@ def test_why_question_links_sales_to_reviews(client):
     assert result["steps"][0]["chart"]["type"] == "diverging"
 
 
+def test_forecast_question(client):
+    client.post("/api/samples")
+    result = ask(client, "Forecast revenue for the next 4 weeks")
+    step = result["steps"][0]
+    assert step["tool"] == "forecast" and len(step["data"]["forecast"]) == 4
+    assert step["chart"]["points"][-1]["low"] <= step["chart"]["points"][-1]["value"]
+    assert result["ungrounded"] == []
+
+
 def test_overview_and_history(client):
     client.post("/api/samples")
     overview = client.get("/api/overview").json()
@@ -110,8 +122,9 @@ def test_oversized_upload_is_rejected(tmp_path):
     from insightforge.api import create_app
     from insightforge.config import Settings
 
-    small = TestClient(create_app(Settings(mode="rules", data_dir=tmp_path, max_upload_mb=0)))
-    assert upload(small, "a.csv", b"a,b\n1,2\n").status_code == 413
+    small = TestClient(create_app(Settings(mode="rules", data_dir=tmp_path, max_upload_mb=1)))
+    small.post("/api/guest")
+    assert upload(small, "a.csv", b"a" * 3_000_000).status_code == 413
 
 
 def test_path_in_file_name_cannot_escape(client, tmp_path):
@@ -127,21 +140,13 @@ def test_delete(client):
     assert client.delete("/api/files/..%2F..%2Fx").status_code in (404, 405)
 
 
-def test_files_survive_a_restart(tmp_path):
-    from insightforge.store import Store
-
-    Store(tmp_path).add("sales.csv", SALES.encode())
-    assert [s.name for s in Store(tmp_path).all()] == ["sales.csv"]
-
-
-def test_one_missing_file_does_not_break_the_rest(tmp_path):
-    from insightforge.store import Store
-
+def test_files_survive_a_restart_and_one_missing_file(tmp_path):
     store = Store(tmp_path)
-    lost = store.add("lost.csv", SALES.encode())
-    store.add("kept.csv", SALES.encode())
-    (tmp_path / "files" / f"{lost.id}.csv").unlink()
-    assert [s.name for s in Store(tmp_path).all()] == ["kept.csv"]
+    user = Accounts(store.db).guest().id
+    lost = store.add(user, "lost.csv", SALES.encode())
+    store.add(user, "kept.csv", SALES.encode())
+    lost.path.unlink()
+    assert [s.name for s in Store(tmp_path).all(user)] == ["kept.csv"]
 
 
 def test_question_without_files(client):

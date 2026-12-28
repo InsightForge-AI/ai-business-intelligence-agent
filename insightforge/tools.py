@@ -3,12 +3,14 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from difflib import get_close_matches
+from pathlib import Path
 from typing import Any, Literal
 
 import pandas as pd
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
-from . import analytics, periods, reviews
+from . import analytics, forecast, periods, reviews
+from .llm import LLMError
 from .schema import default_agg, norm, synonyms_of
 from .store import Source
 
@@ -51,6 +53,18 @@ class AnomalyArgs(_Args):
     measure: str | None = None
     grain: Literal["day", "week", "month"] | None = Field(None, description="Default: week")
     filters: Filters | None = None
+
+
+class ForecastArgs(_Args):
+    measure: str | None = None
+    grain: Literal["day", "week", "month"] | None = Field(None, description="Time step. Default: week")
+    steps: int | None = Field(None, ge=1, le=12, description="How many steps ahead. Default: 4")
+    filters: Filters | None = None
+
+
+class ImageArgs(_Args):
+    question: str = Field(description="What to find out from the image")
+    file: str | None = Field(None, description="Image file name")
 
 
 class ReviewArgs(_Args):
@@ -117,16 +131,24 @@ def _tidy(arguments: dict, args: type[BaseModel]) -> dict:
 class Workspace:
     """The user's files, with forgiving lookup of columns, values and measures."""
 
-    def __init__(self, sources: list[Source]):
+    def __init__(self, sources: list[Source], look: Callable[[Path, str], str] | None = None):
         self.sources = sources
+        self.look = look  # asks a vision model about an image, when one is available
+        self.images = [s for s in sources if s.kind == "image"]
         self.tables = [s for s in sources if s.kind == "table"]
         self.reviews = [s for s in sources if s.kind == "reviews"]
-        self.documents = [s for s in sources if s.kind == "document"]
+        self.documents = [s for s in sources if s.kind in ("document", "image") and any(s.pages)]
+
+    def tools(self) -> dict[str, Tool]:
+        """Only the tools that can work with these files."""
+        if self.images and self.look:
+            return TOOLS
+        return {name: tool for name, tool in TOOLS.items() if name != "look_at_image"}
 
     def call(self, name: str, arguments: dict) -> dict:
-        tool = TOOLS.get(name)
+        tool = self.tools().get(name)
         if tool is None:
-            raise ToolError(f"There is no tool '{name}'. Available: {', '.join(TOOLS)}")
+            raise ToolError(f"There is no tool '{name}'. Available: {', '.join(self.tools())}")
         try:
             args = tool.args.model_validate(_tidy(arguments or {}, tool.args))
         except ValidationError as exc:
@@ -305,6 +327,48 @@ def find_anomalies(ws: Workspace, args: AnomalyArgs) -> dict:
     }
 
 
+def forecast_measure(ws: Workspace, args: ForecastArgs) -> dict:
+    source, measure = ws.pick_table(args.measure, list(args.filters or {}), need_date=True)
+    df, applied = ws.select(source, args.filters, None)
+    agg = default_agg(measure) if measure else "count"
+    if agg != "sum" and measure:
+        raise ToolError(
+            f"Only totals can be forecast, and {measure} is an average. Try a total such as sales or units."
+        )
+    grain = args.grain or "week"
+    series = analytics.complete_series(df, source.schema, measure, agg, grain)
+    try:
+        data, points = forecast.forecast(series, grain, args.steps or 4)
+    except ValueError as exc:
+        raise ToolError(str(exc)) from exc
+    metric = f"total {measure}" if measure else "number of rows"
+    chart = {
+        "type": "line",
+        "title": f"{metric} by {grain}, with forecast".capitalize(),
+        "subtitle": _describe(applied) or "The shaded area is where past forecasts of this kind mostly landed",
+        "points": points,
+    }
+    return {"data": {"file": source.name, "metric": metric, "grain": grain, "filters": applied, **data}, "chart": chart}
+
+
+def look_at_image(ws: Workspace, args: ImageArgs) -> dict:
+    names = {norm(s.name): s for s in ws.images}
+    source = ws.images[-1]
+    if args.file:
+        close = get_close_matches(norm(args.file), names, n=1, cutoff=0.6)
+        if not close:
+            raise ToolError(f"No image called '{args.file}'. Images: {', '.join(s.name for s in ws.images)}")
+        source = names[close[0]]
+    try:
+        seen = ws.look(source.path, args.question)
+    except (LLMError, OSError) as exc:
+        raise ToolError(f"The image could not be read: {exc}.") from exc
+    if not seen:
+        raise ToolError("The vision model gave no description of this image.")
+    data = {"file": source.name, "seen": seen[:1500], "note": "Read by a vision model, which can misread values."}
+    return {"data": data, "chart": None}
+
+
 def review_themes(ws: Workspace, args: ReviewArgs) -> dict:
     if not ws.reviews:
         raise ToolError("No customer reviews are uploaded.")
@@ -374,6 +438,10 @@ TOOLS: dict[str, Tool] = {
         Tool("compare_periods", "Compare two periods and find which segment drove the change. Use for why did X rise "
              "or fall, and for growth.", CompareArgs, compare_periods),
         Tool("find_anomalies", "Find unusual spikes and drops over time.", AnomalyArgs, find_anomalies),
+        Tool("forecast", "Predict the coming days, weeks or months of a total, such as sales, with a likely range and "
+             "how accurate it was on past data.", ForecastArgs, forecast_measure),
+        Tool("look_at_image", "Look at an uploaded chart, photo or picture and describe it. For printed text such as "
+             "notices, search_text is more reliable.", ImageArgs, look_at_image),
         Tool("review_themes", "Summarise customer reviews: sentiment, complaint themes and quotes. Can be limited to a "
              "product and period.", ReviewArgs, review_themes),
         Tool("search_text", "Search documents, scanned images and reviews for specific facts or wording.", SearchArgs,

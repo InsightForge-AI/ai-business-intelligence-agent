@@ -46,7 +46,7 @@ function ticks(low, high, count = 4) {
 function lineChart(chart, width) {
   const points = chart.points.filter((p) => p.value !== null);
   const height = 220, left = 46, right = 64, top = 14, bottom = 26;
-  const values = points.map((p) => p.value).concat(chart.reference ? [chart.reference.value] : []);
+  const values = points.flatMap((p) => (p.high === undefined ? [p.value] : [p.value, p.low, p.high])).concat(chart.reference ? [chart.reference.value] : []);
   const scale = ticks(Math.min(0, ...values), Math.max(...values));
   const low = scale[0], high = scale[scale.length - 1];
   const x = (i) => left + ((width - left - right) * i) / Math.max(points.length - 1, 1);
@@ -65,7 +65,16 @@ function lineChart(chart, width) {
     svg.append(el("line", { x1: left, x2: width - right, y1: at, y2: at, stroke: "var(--ink-2)", "stroke-width": 1.5, "stroke-dasharray": "6 4" }));
     svg.append(el("text", { x: left + 4, y: at + 16 }, `${chart.reference.label} ${compact(chart.reference.value)}`));
   }
-  const path = points.map((p, i) => `${i ? "L" : "M"}${x(i)} ${y(p.value)}`).join("");
+  const ahead = points.findIndex((p) => p.high !== undefined);
+  const trace = (from, to) => points.slice(from, to).map((p, i) => `${i ? "L" : "M"}${x(from + i)} ${y(p.value)}`).join("");
+  if (ahead > 0) {
+    const edge = (key) => points.slice(ahead).map((p, i) => `${x(ahead + i)} ${y(p[key])}`);
+    const start = `${x(ahead - 1)} ${y(points[ahead - 1].value)}`;
+    svg.append(el("path", { d: `M${[start, ...edge("high"), ...edge("low").reverse()].join("L")}Z`, fill: "var(--accent)", opacity: 0.14 }));
+    svg.append(el("path", { d: trace(ahead - 1), fill: "none", stroke: "var(--accent)", "stroke-width": 2, "stroke-dasharray": "2 5", "stroke-linecap": "round" }));
+    svg.append(el("text", { x: x(ahead), y: top - 2 }, "Forecast"));
+  }
+  const path = trace(0, ahead > 0 ? ahead : undefined);
   svg.append(el("path", { d: path, fill: "none", stroke: "var(--accent)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
   const dot = (i, extra = {}) =>
     el("circle", { cx: x(i), cy: y(points[i].value), r: 4.5, fill: "var(--accent)", stroke: "var(--surface)", "stroke-width": 2, ...extra });
@@ -82,7 +91,9 @@ function lineChart(chart, width) {
     current = i;
     for (const [k, v] of [["x1", x(i)], ["x2", x(i)], ["visibility", "visible"]]) guide.setAttribute(k, v);
     for (const [k, v] of [["cx", x(i)], ["cy", y(points[i].value)], ["visibility", "visible"]]) cursor.setAttribute(k, v);
-    tooltip.show(event.clientX === undefined ? { target: cursor } : event, full(points[i].value), points[i].label);
+    const p = points[i];
+    const range = p.high === undefined ? "" : `, forecast, likely ${full(p.low)} to ${full(p.high)}`;
+    tooltip.show(event.clientX === undefined ? { target: cursor } : event, full(p.value), p.label + range);
   };
   const leave = () => {
     guide.setAttribute("visibility", "hidden");
@@ -142,7 +153,8 @@ function drawChart(chart) {
     el("div", { class: "chart-title" }, chart.title),
     chart.subtitle ? el("div", { class: "chart-subtitle" }, chart.subtitle) : null);
   const plot = el("div");
-  const table = el("table", {}, ...chart.points.map((p) => el("tr", {}, el("td", {}, p.label), el("td", {}, full(p.value)))));
+  const table = el("table", {}, ...chart.points.map((p) => el("tr", {}, el("td", {}, p.label),
+    el("td", {}, p.high === undefined ? full(p.value) : `${full(p.value)} (likely ${full(p.low)} to ${full(p.high)})`))));
   box.append(plot, el("details", {}, el("summary", {}, "View as table"), table));
   let drawn = 0;
   new ResizeObserver(() => {

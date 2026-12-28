@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>InsightForge</title>
+<title>InsightForge: ask your business data why</title>
+<meta name="description" content="Upload sales and customer reviews, and find out what changed, why, and what is likely next, with evidence.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23257de0'/><path d='M8 22l6-8 5 4 6-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -12,8 +13,32 @@
   <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M8 22l6-8 5 4 6-9"/></svg>
   <h1>InsightForge</h1>
   <span id="engine" class="pill" role="status"></span>
+  <button id="account-open" hidden></button>
 </header>
-<div class="layout">
+
+<section id="welcome" class="welcome" hidden>
+  <div class="pitch">
+    <h2>Ask your business data why</h2>
+    <p>Add a sales file and some customer reviews. InsightForge finds what changed, which product or region drove it, what customers said about it, and what is likely to come next.</p>
+    <button id="demo" class="primary big">Try the demo, no account needed</button>
+    <p class="small">The demo uses an invented shop. It is private to you and deleted after a day.</p>
+  </div>
+  <form id="auth" class="card">
+    <div class="tabs" role="group" aria-label="Account">
+      <button type="button" id="tab-login" aria-pressed="true">Sign in</button>
+      <button type="button" id="tab-register" aria-pressed="false">Create account</button>
+    </div>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="email" maxlength="254" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" maxlength="200" required>
+    <p id="auth-hint" class="small" hidden>At least 10 characters. Only you can see your files in the app, but whoever runs this server can access its storage.</p>
+    <p id="auth-error" class="error" role="alert"></p>
+    <button id="auth-submit" class="primary">Sign in</button>
+  </form>
+</section>
+
+<div id="app" class="layout" hidden>
   <aside>
     <h2>Your files</h2>
     <ul id="files"></ul>
@@ -22,14 +47,26 @@
       <strong>Add files</strong>
       <span>Sales tables, reviews, documents or images</span>
     </label>
+    <p id="guest-note" class="small" hidden>You are using the demo. <button id="guest-register" class="link">Create a free account</button> to add your own files.</p>
     <button id="samples" class="quiet">Load sample data</button>
     <p id="upload-status" role="status"></p>
+
+    <h2 class="spaced">History</h2>
+    <label class="sr" for="history-search">Search history</label>
+    <input id="history-search" type="search" placeholder="Search your questions">
+    <label class="check"><input id="history-saved" type="checkbox"> Saved only</label>
+    <ul id="history"></ul>
+    <button id="history-more" class="quiet" hidden>Show more</button>
+    <div class="row">
+      <button id="report" class="quiet">Download saved as report</button>
+      <button id="history-clear" class="quiet">Clear unsaved</button>
+    </div>
   </aside>
   <main>
     <section id="empty" hidden>
-      <h2>Ask your business data why</h2>
-      <p>Add a sales file and some customer reviews. InsightForge finds what changed, which product or region drove it, and what customers said about it.</p>
-      <button id="samples-main" class="primary">Try it with sample data</button>
+      <h2>Add your first file</h2>
+      <p>Start with a table of sales that has dates. Add customer reviews to find out why sales moved, not just when.</p>
+      <button id="samples-main" class="primary">Look around with sample data</button>
     </section>
     <section id="overview" hidden>
       <div id="tiles" class="tiles"></div>
@@ -46,6 +83,33 @@
     </section>
   </main>
 </div>
+
+<dialog id="account">
+  <div class="dialog-head"><h2 id="account-title">Your account</h2><button id="account-close" aria-label="Close">×</button></div>
+  <p id="account-email" class="small"></p>
+  <div id="member-tools">
+    <form id="password-form">
+      <h3>Change password</h3>
+      <label for="current-password">Current password</label>
+      <input id="current-password" type="password" autocomplete="current-password" maxlength="200" required>
+      <label for="new-password">New password, at least 10 characters</label>
+      <input id="new-password" type="password" autocomplete="new-password" minlength="10" maxlength="200" required>
+      <button>Change password</button>
+      <p class="small">This signs you out on every other device.</p>
+    </form>
+    <h3>Your data</h3>
+    <a class="button" href="/api/account/export">Download everything</a>
+  </div>
+  <form id="delete-form">
+    <h3>Delete <span id="delete-what">account</span></h3>
+    <p class="small">This permanently removes your files and history.</p>
+    <div id="delete-password-row"><label for="delete-password">Password</label>
+    <input id="delete-password" type="password" autocomplete="current-password" maxlength="200"></div>
+    <button class="danger">Delete permanently</button>
+  </form>
+  <p id="account-status" role="status"></p>
+  <button id="logout">Sign out</button>
+</dialog>
 <div id="tooltip" class="tooltip" hidden></div>
 <script src="charts.js"></script>
 <script src="app.js"></script>

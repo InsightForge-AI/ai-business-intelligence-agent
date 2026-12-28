@@ -1,0 +1,25 @@
+# Render blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: insightforge
+    runtime: docker
+    plan: 1c-2g # a disk needs a paid plan, and reading images uses about 360 MB
+    healthCheckPath: /api/health
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: INSIGHTFORGE_PROXY_HOPS
+        value: 1
+      # Leave these three empty to answer with the built-in planner.
+      - key: INSIGHTFORGE_LLM_PROVIDER
+        value: openai
+      - key: INSIGHTFORGE_LLM_URL
+        sync: false
+      - key: INSIGHTFORGE_LLM_MODEL
+        sync: false
+      - key: INSIGHTFORGE_VISION_MODEL
+        value: "off"
+      - key: INSIGHTFORGE_LLM_API_KEY
+        sync: false

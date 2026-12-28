@@ -4,13 +4,14 @@ import json
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from . import planner
 from .config import Settings
 from .grounding import ungrounded
 from .llm import LLM, LLMError
 from .schema import norm
-from .tools import TOOLS, ToolError, Workspace, review_arguments
+from .tools import ToolError, Workspace, review_arguments
 
 SYSTEM = """You are InsightForge, a careful business analyst. Answer using ONLY results from your tools.
 
@@ -24,6 +25,7 @@ and period it points to, to find the likely cause.
 - To count orders, reviews or rows, use query_data with agg "count". For an average per order, use agg "mean" with no group_by.
 - Use the measure the user asked about. Only filter by things the user named, or that a tool result pointed to.
 - If a tool returns an error, correct the call using its message, or tell the user the data does not cover it.
+- For questions about the future, use forecast. Give the expected value and the low to high range.
 - For facts about policies, targets, notices or plans, use search_text.
 
 How to answer:
@@ -67,7 +69,11 @@ class Agent:
         self.settings = settings
         self.llm = llm or LLM(settings)
 
-    def ask(self, question: str, workspace: Workspace, on_step: Callable[[dict], None] | None = None) -> dict:
+    @property
+    def look(self) -> Callable[[Path, str], str] | None:
+        return self.llm.look if self.llm.can_see() else None
+
+    def ask(self, question: str, workspace: Workspace) -> dict:
         started = time.perf_counter()
         notice = None
         if not workspace.sources:
@@ -90,7 +96,7 @@ class Agent:
     def _with_llm(self, question: str, run: Run) -> str:
         files = "\n".join(f"- {json.dumps(_profile(s), ensure_ascii=False)}" for s in run.workspace.sources)
         messages = [{"role": "system", "content": SYSTEM.format(files=files)}, {"role": "user", "content": question}]
-        specs = [tool.spec() for tool in TOOLS.values()]
+        specs = [tool.spec() for tool in run.workspace.tools().values()]
         nudged = False
         for _ in range(self.settings.max_steps):
             reply = self.llm.chat(messages, specs)
@@ -149,7 +155,7 @@ def _profile(source) -> dict:
     """What the model needs to know about a file: columns, example values and dates. Never the raw rows."""
     summary = source.summary()
     out = {k: summary[k] for k in ("name", "kind", "rows", "from", "to", "measures") if summary.get(k)}
-    if source.pages:
+    if source.pages and source.pages[0]:
         out["starts_with"] = source.pages[0][:120]
     if source.schema and source.schema.row_id:
         out["each_row_is"] = f"one {source.schema.row_id}"

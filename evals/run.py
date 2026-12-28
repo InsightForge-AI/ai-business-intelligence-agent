@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 from evals import holdout, questions
+from insightforge.accounts import Accounts
 from insightforge.agent import Agent
 from insightforge.config import Settings
 from insightforge.grounding import _numbers
@@ -30,9 +31,11 @@ def score(item: dict, answer: str) -> bool:
 def evaluate(settings: Settings, items: list[dict], files: dict[str, bytes]) -> dict:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         store = Store(Path(folder))
+        user = Accounts(store.db).guest().id
         for name, content in files.items():
-            store.add(name, content)
-        workspace, agent, rows = Workspace(store.all()), Agent(settings), []
+            store.add(user, name, content)
+        agent, rows = Agent(settings), []
+        workspace = Workspace(store.all(user), agent.look)
         for item in items:
             result = agent.ask(item["q"], workspace)
             rows.append({

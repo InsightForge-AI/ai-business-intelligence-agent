@@ -1,0 +1,22 @@
+# Public server with automatic HTTPS: SITE=insights.example.com docker compose -f compose.public.yaml up -d --build
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      INSIGHTFORGE_PROXY_HOPS: 1
+      INSIGHTFORGE_LLM_PROVIDER: ${INSIGHTFORGE_LLM_PROVIDER:-openai}
+      INSIGHTFORGE_LLM_URL: ${INSIGHTFORGE_LLM_URL:-}
+      INSIGHTFORGE_LLM_MODEL: ${INSIGHTFORGE_LLM_MODEL:-}
+      INSIGHTFORGE_LLM_API_KEY: ${INSIGHTFORGE_LLM_API_KEY:-}
+      INSIGHTFORGE_VISION_MODEL: ${INSIGHTFORGE_VISION_MODEL:-off}
+    volumes: ["data:/data"]
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${SITE:?Set SITE to your domain} --to app:8000
+    ports: ["80:80", "443:443"]
+    volumes: ["certificates:/data"]
+volumes:
+  data:
+  certificates:

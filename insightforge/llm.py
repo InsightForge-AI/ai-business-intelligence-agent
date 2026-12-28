@@ -1,9 +1,13 @@
 """One small chat client for Ollama and any OpenAI-compatible API."""
 
+import base64
+import io
 import json
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import httpx
+from PIL import Image
 
 from .config import Settings
 
@@ -40,15 +44,45 @@ class LLM:
         """For Ollama, check the model is really installed. For APIs, trust the configuration."""
         if not self.is_ollama:
             return bool(self.settings.llm_api_key)
+        return self._installed(self.settings.llm_model)
+
+    def can_see(self) -> bool:
+        if self.settings.mode == "rules" or self.settings.vision_model == "off":
+            return False
+        return self._installed(self.settings.vision_model) if self.is_ollama else bool(self.settings.llm_api_key)
+
+    def _installed(self, model: str) -> bool:
         try:
             models = self.http.get("/api/tags", timeout=2).raise_for_status().json().get("models", [])
         except (httpx.HTTPError, ValueError):
             return False
         names = {m.get("name", "") for m in models}
-        return bool({self.settings.llm_model, f"{self.settings.llm_model}:latest"} & names)
+        return bool({model, f"{model}:latest"} & names)
 
-    def chat(self, messages: list[dict], tools: list[dict] | None = None) -> Reply:
-        body: dict = {"model": self.settings.llm_model, "messages": messages, "stream": False}
+    def look(self, path: Path, question: str) -> str:
+        """Ask the vision model about an image."""
+        with Image.open(path) as image:
+            image = image.convert("RGB")
+            image.thumbnail((1280, 1280))
+            buffer = io.BytesIO()
+            image.save(buffer, "JPEG", quality=90)
+        encoded = base64.b64encode(buffer.getvalue()).decode()
+        prompt = (
+            f"{question}\n\nDescribe only what is visible in the image. For a chart, give its title and list every "
+            "label with its value. If something is unclear, say so. Use at most 120 words of plain text."
+        )
+        if self.is_ollama:
+            message = {"role": "user", "content": prompt, "images": [encoded]}
+        else:
+            url = {"url": f"data:image/jpeg;base64,{encoded}"}
+            message = {
+                "role": "user",
+                "content": [{"type": "text", "text": prompt}, {"type": "image_url", "image_url": url}],
+            }
+        return self.chat([message], model=self.settings.vision_model).text
+
+    def chat(self, messages: list[dict], tools: list[dict] | None = None, model: str | None = None) -> Reply:
+        body: dict = {"model": model or self.settings.llm_model, "messages": messages, "stream": False}
         if tools:
             body["tools"] = tools
         if self.is_ollama:

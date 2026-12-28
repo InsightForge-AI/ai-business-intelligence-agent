@@ -1,14 +1,20 @@
 """Turn an uploaded file into either a clean table or pages of text."""
 
 import re
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import pandas as pd
+from PIL import Image
 
 TABLE_TYPES = {".csv", ".xlsx"}
 TEXT_TYPES = {".pdf", ".docx", ".txt", ".md"}
 IMAGE_TYPES = {".png", ".jpg", ".jpeg"}
+MAX_UNPACKED = 200 * 1024 * 1024
+MAX_PIXELS = 40_000_000
+MAX_PAGES = 300
+MAX_ROWS = 500_000
 SUPPORTED = TABLE_TYPES | TEXT_TYPES | IMAGE_TYPES
 
 _MONEY = re.compile(r"^\(?-?\s*[$€£₹]?\s*-?\d[\d,]*(\.\d+)?\s*%?\)?$")
@@ -31,6 +37,7 @@ def load(path: Path) -> Loaded:
     if ext not in SUPPORTED:
         raise IngestError(f"Unsupported file type '{ext}'. Use one of: {', '.join(sorted(SUPPORTED))}")
     try:
+        _check_size_inside(path, ext)
         if ext in TABLE_TYPES:
             return Loaded(table=clean_table(_read_table(path, ext)))
         pages = [p.strip() for p in _read_pages(path, ext)]
@@ -38,9 +45,22 @@ def load(path: Path) -> Loaded:
         raise
     except Exception as exc:
         raise IngestError(f"Could not read this {ext} file. It may be damaged or mislabelled.") from exc
-    if not any(pages):
+    if not any(pages) and ext not in IMAGE_TYPES:
         raise IngestError("No text was found in this file. Scanned PDFs should be uploaded as images.")
     return Loaded(pages=pages)
+
+
+def _check_size_inside(path: Path, ext: str) -> None:
+    """Small files can unpack into enormous ones. Refuse those before reading them."""
+    if ext in (".xlsx", ".docx"):
+        with zipfile.ZipFile(path) as archive:
+            if sum(item.file_size for item in archive.infolist()) > MAX_UNPACKED:
+                raise IngestError("This file is too large once unpacked.")
+    elif ext in IMAGE_TYPES:
+        with Image.open(path) as image:
+            if image.width * image.height > MAX_PIXELS:
+                raise IngestError("This image is too large. Use one under 40 megapixels.")
+            image.verify()
 
 
 def _read_table(path: Path, ext: str) -> pd.DataFrame:
@@ -61,7 +81,10 @@ def _read_pages(path: Path, ext: str) -> list[str]:
     if ext == ".pdf":
         from pypdf import PdfReader
 
-        return [page.extract_text() or "" for page in PdfReader(path).pages]
+        reader = PdfReader(path)
+        if len(reader.pages) > MAX_PAGES:
+            raise IngestError(f"This PDF has more than {MAX_PAGES} pages. Split it and try again.")
+        return [page.extract_text() or "" for page in reader.pages]
     if ext == ".docx":
         import docx
 
@@ -73,12 +96,17 @@ def _read_pages(path: Path, ext: str) -> list[str]:
     return [path.read_text(encoding="utf-8", errors="replace")]
 
 
+_reader = None
+
+
 def _ocr(path: Path) -> str:
     try:
         from rapidocr_onnxruntime import RapidOCR
-    except ImportError as exc:
-        raise IngestError("Reading images needs the OCR extra: pip install 'insightforge[ocr]'") from exc
-    result, _ = RapidOCR()(str(path))
+    except ImportError:
+        return ""  # The image can still be shown to a vision model.
+    global _reader
+    _reader = _reader or RapidOCR()  # loading the model takes longer than reading a page
+    result, _ = _reader(str(path))
     return "\n".join(_respace(line[1]) for line in result or [])
 
 
@@ -93,6 +121,8 @@ def clean_table(df: pd.DataFrame) -> pd.DataFrame:
     df = df.dropna(how="all").dropna(axis=1, how="all").reset_index(drop=True)
     if df.empty:
         raise IngestError("The table has no rows.")
+    if len(df) > MAX_ROWS:
+        raise IngestError(f"The table has more than {MAX_ROWS:,} rows. Split it and try again.")
     df.columns = [str(c).strip() for c in df.columns]
     if df.columns.duplicated().any():
         raise IngestError("Two columns have the same name. Rename one and try again.")

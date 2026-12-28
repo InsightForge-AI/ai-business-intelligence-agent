@@ -23,6 +23,8 @@ _REVIEW = re.compile(
 _TREND = re.compile(
     r"\b(trend\w*|over time|month by month|monthly|each month|by month|weekly|by week|quarterly)\b", re.I
 )
+_FUTURE = re.compile(r"\b(forecast\w*|predict\w*|projection|expect(ed)?|next (day|week|month|few|\d+)\w*|will)\b", re.I)
+_IMAGE = re.compile(r"\b(image|photo|picture|chart|graph|screenshot)\b", re.I)
 _LOW = re.compile(r"\b(worst|lowest|least|weakest|bottom|smallest|fewest|poorest)\b", re.I)
 _RANK = re.compile(r"\b(top|best|highest|most|strongest|largest|biggest|rank\w*|which|breakdown|split|per|by)\b", re.I)
 _COUNT = re.compile(r"\b(how many|number of) (orders|sales|transactions|rows|reviews)\b", re.I)
@@ -31,11 +33,16 @@ _COUNT = re.compile(r"\b(how many|number of) (orders|sales|transactions|rows|rev
 def answer(question: str, run) -> str:
     ask = _Question(question, run.workspace)
     searchable = run.workspace.documents or run.workspace.reviews
+    named = [s for s in run.workspace.images if set(re.findall(r"[a-z]{4,}", s.name.lower())) & set(ask.words.split())]
+    if run.workspace.images and run.workspace.look and _IMAGE.search(question):
+        step = run.call("look_at_image", {"question": question, "file": named[0].name if named else None})
+        return f"{step['data']['seen']} [{step['id']}]" if step["ok"] else _failed(step)
     if searchable and ask.names_document:
         return _search(ask, run)
     if ask.unknown and (ask.about_numbers or ask.wants_why or ask.wants_compare):
         return f"I can't answer that: the uploaded data does not include {' or '.join(ask.unknown)}."
     for matches, handler in (
+        (ask.main and ask.main.schema.date and _FUTURE.search(question), _forecast),
         (ask.wants_why, _why), (_ANOMALY.search(question), _anomaly), (ask.wants_compare, _compare),
         (ask.about_reviews, _reviews), (ask.about_numbers, _query),
     ):  # fmt: skip
@@ -264,6 +271,30 @@ def _anomaly(ask: _Question, run) -> str:
     return (
         f"Compared with a typical {grain} of {_fmt(d['typical_value'])} {d['metric']}, I found {listed} [{step['id']}]."
     )
+
+
+def _forecast(ask: _Question, run) -> str:
+    grain = "day" if re.search(r"\b(days?|tomorrow|daily)\b", ask.text, re.I) else "week"
+    count = re.search(r"\bnext (\d+) (day|week)s?\b", ask.text, re.I)
+    steps = min(12, max(1, int(count[1]))) if count else 7 if grain == "day" else 4
+    if re.search(r"\bnext week\b", ask.text, re.I):
+        steps = 1
+    step = run.call("forecast", {"measure": ask.measure, "filters": ask.filters, "grain": grain, "steps": steps})
+    if not step["ok"]:
+        return _failed(step)
+    d, ref = step["data"], f"[{step['id']}]"
+    span = (
+        f"the {grain} of {d['forecast'][0]['period']}"
+        if steps == 1
+        else f"the {steps} {grain}s from {d['forecast'][0]['period']}"
+    )
+    text = (
+        f"For {span}, I expect a {d['metric']}{_where(d['filters'])} of about {_fmt(d['total_expected'])}, most likely "
+        f"between {_fmt(d['total_low'])} and {_fmt(d['total_high'])} {ref}."
+    )
+    if d["typical_error_pct"] is not None:
+        text += f" On past data, this method ({d['method']}) was off by {d['typical_error_pct']}% per {grain} on average {ref}."
+    return text
 
 
 def _query(ask: _Question, run) -> str:

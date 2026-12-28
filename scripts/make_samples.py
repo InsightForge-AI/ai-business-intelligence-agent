@@ -46,6 +46,9 @@ NOTICE = [
 ]
 
 
+VISITORS = {"West": 4200, "North": 3100, "South": 2600, "East": 1900}
+
+
 def _count(rng: random.Random, mean: float) -> int:
     whole = int(mean)
     return max(0, whole + (rng.random() < mean - whole) + rng.choice([-1, 0, 0, 1]))
@@ -93,6 +96,19 @@ def write_csv(name: str, header: list[str], rows: list[list]) -> None:
         writer.writerows(rows)
 
 
+def make_chart(Image, ImageDraw, ImageFont):
+    image = Image.new("RGB", (900, 520), "white")
+    draw, big, small = ImageDraw.Draw(image), ImageFont.load_default(size=32), ImageFont.load_default(size=26)
+    draw.text((40, 24), "Store visitors by region, June 2025", fill="black", font=big)
+    for i, (region, count) in enumerate(VISITORS.items()):
+        left, height = 90 + i * 200, count // 14
+        draw.rectangle((left, 450 - height, left + 120, 450), fill="#257de0")
+        draw.text((left + 60, 440 - height), str(count), fill="black", font=small, anchor="mb")
+        draw.text((left + 60, 462), region, fill="black", font=small, anchor="mt")
+    draw.line((60, 450, 860, 450), fill="black", width=2)
+    return image
+
+
 def main() -> None:
     import docx
     from PIL import Image, ImageDraw, ImageFont
@@ -112,6 +128,7 @@ def main() -> None:
     for i, line in enumerate(NOTICE):
         draw.text((40, 30 + i * 70), line, fill="black", font=ImageFont.load_default(size=40))
     image.save(OUT / "warehouse_notice.png")
+    make_chart(Image, ImageDraw, ImageFont).save(OUT / "store_visitors_chart.png")
 
 
 if __name__ == "__main__":
